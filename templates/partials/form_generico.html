@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} | FrigoGest{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{{ subtitulo }}{% endblock %}
+
+{% block header_actions %}
+  <a href="{{ cancel_url }}" class="btn btn-light border">
+    <i class="fas fa-arrow-left mr-1"></i> Volver al listado
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-edit text-info mr-2"></i>Formulario de registro</h3>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="card-body">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger border-0">
+              {% for error in form.non_field_errors %}
+                <div><i class="fas fa-exclamation-circle mr-1"></i>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="row">
+            {% for field in form %}
+              <div class="col-md-{% if field.field.widget.input_type == 'checkbox' or field.name == 'descripcion' or field.name == 'direccion' or field.name == 'proveedores' %}12{% else %}6{% endif %} form-group">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <div class="custom-control custom-switch mt-2">
+                    {{ field }}
+                    <label class="custom-control-label font-weight-bold" for="{{ field.id_for_label }}">
+                      {{ field.label }}
+                    </label>
+                  </div>
+                {% else %}
+                  <label for="{{ field.id_for_label }}" class="font-weight-bold small text-uppercase text-muted">
+                    {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                  </label>
+                  {{ field }}
+                {% endif %}
+
+                {% if field.help_text %}
+                  <small class="form-text text-muted">{{ field.help_text }}</small>
+                {% endif %}
+
+                {% for error in field.errors %}
+                  <div class="text-danger small mt-1">
+                    <i class="fas fa-times-circle mr-1"></i>{{ error }}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="card-footer bg-white d-flex justify-content-end">
+          <a href="{{ cancel_url }}" class="btn btn-light border mr-2">Cancelar</a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save mr-1"></i> {{ texto_boton }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

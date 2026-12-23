@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+
+{% block title %}Nueva Factura | FrigoGest{% endblock %}
+{% block page_title %}Nueva Factura de Venta{% endblock %}
+{% block page_subtitle %}Selecciona los lotes disponibles; las promociones vigentes y el stock se calculan automáticamente{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'ventas:venta_list' %}" class="btn btn-light border">
+    <i class="fas fa-arrow-left mr-1"></i> Volver al historial
+  </a>
+{% endblock %}
+
+{% block content %}
+<form method="post" id="ventaForm" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="detalles_json" id="detallesJsonInput">
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-boxes text-info mr-2"></i>Agregar productos desde lote</h3>
+        </div>
+        <div class="card-body">
+          {% if not lotes_data %}
+            <div class="alert alert-warning border-0 mb-0">
+              <i class="fas fa-exclamation-triangle mr-1"></i>
+              No hay lotes vigentes con stock disponible. Registra primero un lote en <strong>Inventario &gt; Lotes</strong>.
+            </div>
+          {% else %}
+            <div class="row align-items-end">
+              <div class="col-md-6 form-group">
+                <label class="font-weight-bold small text-uppercase text-muted">Producto / Lote disponible</label>
+                <select id="loteSelect" class="custom-select">
+                  <option value="">-- Selecciona un lote --</option>
+                </select>
+              </div>
+              <div class="col-md-2 form-group">
+                <label class="font-weight-bold small text-uppercase text-muted">Cantidad</label>
+                <input type="number" id="cantidadInput" class="form-control" step="0.01" min="0.01" value="1">
+              </div>
+              <div class="col-md-2 form-group">
+                <label class="font-weight-bold small text-uppercase text-muted">Desc. ($)</label>
+                <input type="number" id="descuentoInput" class="form-control" step="0.01" min="0.00" value="0.00">
+              </div>
+              <div class="col-md-2 form-group">
+                <button type="button" id="btnAgregarItem" class="btn btn-primary btn-block">
+                  <i class="fas fa-plus"></i> Agregar
+                </button>
+              </div>
+            </div>
+
+            <div id="loteInfoBar" class="d-none p-2 px-3 rounded mb-3"
+                 style="background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.85rem;">
+              <span class="mr-3"><strong>Precio:</strong> $<span id="infoPrecio">0.00</span></span>
+              <span class="mr-3"><strong>Stock disp.:</strong> <span id="infoStock">0</span> <span id="infoUnidad"></span></span>
+              <span class="mr-3"><strong>Cámara:</strong> <span id="infoCamara"></span></span>
+              <span class="mr-3"><strong>Vence:</strong> <span id="infoCaducidad"></span></span>
+              <span id="infoPromoBadge" class="badge-pill-custom badge-soft-success d-none"></span>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover" id="tablaDetalles">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Lote</th>
+                    <th class="text-right">Cant.</th>
+                    <th class="text-right">P. Unit.</th>
+                    <th class="text-right">Desc.</th>
+                    <th class="text-right">Subtotal</th>
+                    <th class="text-right"></th>
+                  </tr>
+                </thead>
+                <tbody id="detallesBody">
+                  <tr id="filaVacia">
+                    <td colspan="7" class="text-center text-muted py-4">
+                      Aún no has agregado productos a esta factura.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-file-invoice-dollar text-success mr-2"></i>Datos de Facturación</h3>
+        </div>
+        <div class="card-body">
+          {% for field in form %}
+            <div class="form-group">
+              <label for="{{ field.id_for_label }}" class="font-weight-bold small text-uppercase text-muted">
+                {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+              </label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="text-danger small mt-1">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+
+          <hr>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Subtotal</span>
+            <strong id="resumenSubtotal">$0.00</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">IVA (<span id="labelIvaPct">15%</span>)</span>
+            <strong id="resumenIva">$0.00</strong>
+          </div>
+          <div class="d-flex justify-content-between pt-2 border-top" style="font-size: 1.2rem;">
+            <span class="font-weight-bold">TOTAL</span>
+            <span class="font-weight-bold text-primary" id="resumenTotal">$0.00</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block mt-4 py-2" {% if not lotes_data %}disabled{% endif %}>
+            <i class="fas fa-check-circle mr-1"></i> Emitir Factura y Descontar Stock
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+{{ lotes_data|json_script:"lotes-data" }}
+<script>
+  const lotes = JSON.parse(document.getElementById('lotes-data').textContent);
+  const lotesMap = {};
+  const items = [];
+
+  const loteSelect = document.getElementById('loteSelect');
+  const cantidadInput = document.getElementById('cantidadInput');
+  const descuentoInput = document.getElementById('descuentoInput');
+  const tasaIvaSelect = document.getElementById('id_tasa_iva');
+  const detallesBody = document.getElementById('detallesBody');
+
+  if (loteSelect) {
+    lotes.forEach(lote => {
+      lotesMap[lote.id] = lote;
+      const opt = document.createElement('option');
+      opt.value = lote.id;
+      const promoText = parseFloat(lote.promo_porcentaje) > 0 ? ` · PROMO ${lote.promo_porcentaje}%` : '';
+      opt.textContent = `${lote.producto_nombre} | Lote ${lote.codigo_lote} (Disp: ${lote.stock}) - $${lote.precio_unitario}${promoText}`;
+      loteSelect.appendChild(opt);
+    });
+
+    function recalcularDescuentoSugerido() {
+      const lote = lotesMap[loteSelect.value];
+      if (!lote) return;
+      const cant = parseFloat(cantidadInput.value) || 0;
+      const precio = parseFloat(lote.precio_unitario) || 0;
+      const promoPct = parseFloat(lote.promo_porcentaje) || 0;
+      const desc = (cant * precio * (promoPct / 100));
+      descuentoInput.value = desc.toFixed(2);
+    }
+
+    loteSelect.addEventListener('change', function () {
+      const lote = lotesMap[this.value];
+      const infoBar = document.getElementById('loteInfoBar');
+      if (!lote) {
+        infoBar.classList.add('d-none');
+        return;
+      }
+      document.getElementById('infoPrecio').textContent = parseFloat(lote.precio_unitario).toFixed(2);
+      document.getElementById('infoStock').textContent = lote.stock;
+      document.getElementById('infoUnidad').textContent = lote.unidad;
+      document.getElementById('infoCamara').textContent = lote.camara;
+      document.getElementById('infoCaducidad').textContent = lote.caducidad;
+
+      const promoBadge = document.getElementById('infoPromoBadge');
+      if (parseFloat(lote.promo_porcentaje) > 0) {
+        promoBadge.textContent = `${lote.promo_nombre} (-${lote.promo_porcentaje}%)`;
+        promoBadge.classList.remove('d-none');
+      } else {
+        promoBadge.classList.add('d-none');
+      }
+      infoBar.classList.remove('d-none');
+      recalcularDescuentoSugerido();
+    });
+
+    cantidadInput.addEventListener('input', recalcularDescuentoSugerido);
+
+    document.getElementById('btnAgregarItem').addEventListener('click', function () {
+      const loteId = parseInt(loteSelect.value);
+      const lote = lotesMap[loteId];
+      if (!lote) {
+        Swal.fire({ icon: 'warning', title: 'Selecciona un lote primero' });
+        return;
+      }
+
+      const cantidad = Math.round((parseFloat(cantidadInput.value) || 0) * 100) / 100;
+      const descuento = Math.round((parseFloat(descuentoInput.value) || 0) * 100) / 100;
+      const precio = parseFloat(lote.precio_unitario);
+      const stockMax = parseFloat(lote.stock);
+
+      if (cantidad <= 0) {
+        Swal.fire({ icon: 'error', title: 'Cantidad inválida', text: 'Ingresa una cantidad mayor a 0.' });
+        return;
+      }
+
+      const existente = items.find(i => i.lote_id === loteId);
+      const cantidadTotalLote = cantidad + (existente ? existente.cantidad : 0);
+      if (cantidadTotalLote > stockMax) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Stock insuficiente',
+          text: `El lote ${lote.codigo_lote} solo tiene ${stockMax} disponibles.`
+        });
+        return;
+      }
+
+      const bruto = Math.round(cantidad * precio * 100) / 100;
+      if (descuento < 0 || descuento > bruto) {
+        Swal.fire({ icon: 'error', title: 'Descuento inválido', text: 'No puede ser negativo ni superar el subtotal.' });
+        return;
+      }
+
+      if (existente) {
+        existente.cantidad = Math.round((existente.cantidad + cantidad) * 100) / 100;
+        existente.descuento = Math.round((existente.descuento + descuento) * 100) / 100;
+      } else {
+        items.push({
+          lote_id: loteId,
+          codigo_lote: lote.codigo_lote,
+          producto_nombre: lote.producto_nombre,
+          precio_unitario: precio,
+          cantidad: cantidad,
+          descuento: descuento
+        });
+      }
+
+      cantidadInput.value = '1';
+      recalcularDescuentoSugerido();
+      renderizarTabla();
+    });
+  }
+
+  function renderizarTabla() {
+    if (!items.length) {
+      detallesBody.innerHTML = `
+        <tr id="filaVacia">
+          <td colspan="7" class="text-center text-muted py-4">
+            Aún no has agregado productos a esta factura.
+          </td>
+        </tr>`;
+    } else {
+      detallesBody.innerHTML = items.map((item, idx) => {
+        const sub = Math.max(0, (item.cantidad * item.precio_unitario) - item.descuento);
+        return `
+          <tr>
+            <td class="font-weight-bold">${item.producto_nombre}</td>
+            <td><span class="badge-pill-custom badge-soft-ice">${item.codigo_lote}</span></td>
+            <td class="text-right">${item.cantidad.toFixed(2)}</td>
+            <td class="text-right">$${item.precio_unitario.toFixed(2)}</td>
+            <td class="text-right text-success">-$${item.descuento.toFixed(2)}</td>
+            <td class="text-right font-weight-bold">$${sub.toFixed(2)}</td>
+            <td class="text-right">
+              <button type="button" class="btn btn-sm btn-light border text-danger" onclick="eliminarItem(${idx})">
+                <i class="fas fa-times"></i>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+    actualizarTotales();
+  }
+
+  function eliminarItem(idx) {
+    items.splice(idx, 1);
+    renderizarTabla();
+  }
+
+  function actualizarTotales() {
+    const subtotal = items.reduce((acc, item) => {
+      return acc + Math.max(0, (item.cantidad * item.precio_unitario) - item.descuento);
+    }, 0);
+    const tasa = parseFloat(tasaIvaSelect ? tasaIvaSelect.value : '0.15') || 0;
+    const iva = subtotal * tasa;
+    const total = subtotal + iva;
+
+    document.getElementById('labelIvaPct').textContent = `${Math.round(tasa * 100)}%`;
+    document.getElementById('resumenSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+    document.getElementById('resumenIva').textContent = `$${iva.toFixed(2)}`;
+    document.getElementById('resumenTotal').textContent = `$${total.toFixed(2)}`;
+  }
+
+  if (tasaIvaSelect) {
+    tasaIvaSelect.addEventListener('change', actualizarTotales);
+  }
+
+  document.getElementById('ventaForm').addEventListener('submit', function (e) {
+    if (!items.length) {
+      e.preventDefault();
+      Swal.fire({
+        icon: 'warning',
+        title: 'Factura vacía',
+        text: 'Agrega al menos un producto antes de emitir la factura.'
+      });
+      return;
+    }
+    document.getElementById('detallesJsonInput').value = JSON.stringify(items);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Métodos de Pago | FrigoGest{% endblock %}
+{% block page_title %}Métodos de Pago{% endblock %}
+{% block page_subtitle %}Formas de cobro habilitadas en facturación{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'ventas:metodopago_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus mr-1"></i> Nuevo Método de Pago
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Método</th>
+            <th>Descripción</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for metodo in metodos %}
+            <tr>
+              <td class="font-weight-bold">{{ metodo.nombre }}</td>
+              <td class="text-muted">{{ metodo.descripcion|default:"—"|truncatechars:70 }}</td>
+              <td>
+                {% if metodo.activo %}
+                  <span class="badge-pill-custom badge-soft-success">Activo</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-crimson">Inactivo</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'ventas:metodopago_update' metodo.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                <a href="{% url 'ventas:metodopago_delete' metodo.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                  <i class="fas fa-trash text-danger"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FrigoGest | Sistema de Ventas{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
+  <link rel="stylesheet" href="{% static 'css/frigorifico.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div class="wrapper">
+
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <ul class="navbar-nav align-items-center">
+      <li class="nav-item">
+        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+      </li>
+      <li class="nav-item d-none d-md-inline-block">
+        <span class="text-muted small ml-2">
+          <i class="far fa-snowflake text-info mr-1"></i> Gestión de Cadena de Frío y Ventas
+        </span>
+      </li>
+    </ul>
+
+    <ul class="navbar-nav ml-auto align-items-center">
+      <li class="nav-item d-flex align-items-center mr-3">
+        <div class="user-avatar-circle mr-2">
+          {{ request.user.username|slice:":2"|upper }}
+        </div>
+        <div class="d-none d-sm-block" style="line-height: 1.2;">
+          <div class="font-weight-bold text-dark" style="font-size: 0.85rem;">
+            {{ request.user.get_full_name|default:request.user.username }}
+          </div>
+          <small class="text-muted">{{ request.user.get_rol_display }}</small>
+        </div>
+      </li>
+
+      <li class="nav-item">
+        <form method="post" action="{% url 'usuarios:logout' %}" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-light btn-sm border text-danger" title="Cerrar sesión">
+            <i class="fas fa-sign-out-alt mr-1"></i> Salir
+          </button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <a href="{% url 'usuarios:dashboard' %}" class="brand-link text-decoration-none">
+      <div class="brand-icon-box">
+        <i class="fas fa-snowflake"></i>
+      </div>
+      <div style="line-height: 1.15;">
+        <div class="brand-text font-weight-bold text-white" style="font-size: 1rem;">FrigoGest</div>
+        <small style="color: #94a3b8; font-size: 0.7rem;">Sistema Frigorífico</small>
+      </div>
+    </a>
+
+    <div class="sidebar">
+      <nav class="mt-3">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+
+          <li class="nav-item">
+            <a href="{% url 'usuarios:dashboard' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+              <i class="nav-icon fas fa-chart-pie"></i>
+              <p>Panel Principal</p>
+            </a>
+          </li>
+
+          {% if request.user.is_superuser or request.user.rol == 'ADMIN' or request.user.rol == 'BODEGUERO' %}
+          <li class="nav-header">INVENTARIO Y FRÍO</li>
+          <li class="nav-item">
+            <a href="{% url 'inventario:categoria_list' %}"
+               class="nav-link {% if 'categoria' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-tags"></i><p>Categorías</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'inventario:proveedor_list' %}"
+               class="nav-link {% if 'proveedor' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-truck"></i><p>Proveedores</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'inventario:camara_list' %}"
+               class="nav-link {% if 'camara' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-temperature-low"></i><p>Cámaras Frías</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'inventario:producto_list' %}"
+               class="nav-link {% if 'producto' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-drumstick-bite"></i><p>Productos</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'inventario:lote_list' %}"
+               class="nav-link {% if 'lote' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-boxes"></i><p>Lotes y Caducidad</p>
+            </a>
+          </li>
+          {% endif %}
+
+          {% if request.user.is_superuser or request.user.rol == 'ADMIN' or request.user.rol == 'VENDEDOR' %}
+          <li class="nav-header">COMERCIAL Y VENTAS</li>
+          <li class="nav-item">
+            <a href="{% url 'ventas:cliente_list' %}"
+               class="nav-link {% if 'cliente' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-users"></i><p>Clientes</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'ventas:metodopago_list' %}"
+               class="nav-link {% if 'metodopago' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-credit-card"></i><p>Métodos de Pago</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'ventas:promocion_list' %}"
+               class="nav-link {% if 'promocion' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-percentage"></i><p>Promociones</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'ventas:venta_list' %}"
+               class="nav-link {% if 'venta' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-cash-register"></i><p>Facturación / Ventas</p>
+            </a>
+          </li>
+          {% endif %}
+
+         {% if request.user.is_superuser or request.user.rol == 'ADMIN' %}
+          <li class="nav-header">CONFIGURACIÓN</li>
+          <li class="nav-item">
+            <a href="{% url 'usuarios:usuario_list' %}"
+               class="nav-link {% if 'usuario_' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="nav-icon fas fa-user-shield"></i><p>Usuarios y Roles</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/admin/" target="_blank" class="nav-link">
+              <i class="nav-icon fas fa-sliders-h"></i><p>Django Admin</p>
+            </a>
+          </li>
+          {% endif %}
+
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <div class="content-wrapper">
+    <section class="content-header pt-3 pb-2">
+      <div class="container-fluid">
+        <div class="row align-items-center">
+          <div class="col-sm-6">
+            <h1 class="m-0 font-weight-bold" style="font-size: 1.45rem; color: #0f172a;">
+              {% block page_title %}Panel Principal{% endblock %}
+            </h1>
+            <small class="text-muted">{% block page_subtitle %}{% endblock %}</small>
+          </div>
+          <div class="col-sm-6 text-sm-right mt-2 mt-sm-0">
+            {% block header_actions %}{% endblock %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content pb-4">
+      <div class="container-fluid">
+        {% block content %}{% endblock %}
+      </div>
+    </section>
+  </div>
+
+  <footer class="main-footer d-flex justify-content-between align-items-center">
+    <div><strong>FrigoGest</strong> &mdash; Sistema de Ventas e Inventario para Frigorífico.</div>
+    <div class="d-none d-sm-inline-block">Django &amp; AdminLTE 3</div>
+  </footer>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+  $(function () {
+    if ($('.datatable').length) {
+      $('.datatable').DataTable({
+        responsive: true,
+        language: {
+          url: "https://cdn.datatables.net/plug-ins/1.13.8/i18n/es-ES.json"
+        }
+      });
+    }
+  });
+
+  {% if messages %}
+    const Toast = Swal.mixin({
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3800,
+      timerProgressBar: true
+    });
+    {% for message in messages %}
+      Toast.fire({
+        icon: '{% if message.tags == "error" %}error{% elif message.tags == "warning" %}warning{% elif message.tags == "info" %}info{% else %}success{% endif %}',
+        title: '{{ message|escapejs }}'
+      });
+    {% endfor %}
+  {% endif %}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

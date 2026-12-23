@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Cámaras Frías | FrigoGest{% endblock %}
+{% block page_title %}Cámaras Frías{% endblock %}
+{% block page_subtitle %}Control de cuartos de refrigeración y congelación{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'inventario:camara_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus mr-1"></i> Nueva Cámara Fría
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Temperatura Objetivo</th>
+            <th>Capacidad</th>
+            <th>Ubicación</th>
+            <th>Lotes</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for camara in camaras %}
+            <tr>
+              <td class="font-weight-bold">{{ camara.nombre }}</td>
+              <td>
+                <span class="badge-pill-custom badge-soft-ice">
+                  <i class="fas fa-snowflake mr-1"></i>{{ camara.temperatura_objetivo }} °C
+                </span>
+              </td>
+              <td>{{ camara.capacidad_kg }} kg</td>
+              <td class="text-muted">{{ camara.ubicacion|default:"—" }}</td>
+              <td>{{ camara.total_lotes }}</td>
+              <td>
+                {% if camara.activa %}
+                  <span class="badge-pill-custom badge-soft-success">Operativa</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-crimson">Inactiva</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'inventario:camara_update' camara.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                <a href="{% url 'inventario:camara_delete' camara.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                  <i class="fas fa-trash text-danger"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

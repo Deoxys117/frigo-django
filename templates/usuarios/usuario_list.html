@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Usuarios y Roles | FrigoGest{% endblock %}
+{% block page_title %}Usuarios y Roles{% endblock %}
+{% block page_subtitle %}Control de cuentas y permisos por perfil operativo{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'usuarios:usuario_create' %}" class="btn btn-primary">
+    <i class="fas fa-user-plus mr-1"></i> Nuevo Usuario
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Nombre Completo</th>
+            <th>Rol</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for usr in usuarios %}
+            <tr>
+              <td class="font-weight-bold">
+                {{ usr.username }}
+                {% if usr == request.user %}
+                  <span class="badge badge-light border ml-1">Tú</span>
+                {% endif %}
+              </td>
+              <td>{{ usr.get_full_name|default:"—" }}</td>
+              <td>
+                {% if usr.rol == 'ADMIN' or usr.is_superuser %}
+                  <span class="badge-pill-custom badge-soft-ice">{{ usr.get_rol_display }}</span>
+                {% elif usr.rol == 'BODEGUERO' %}
+                  <span class="badge-pill-custom badge-soft-warning">{{ usr.get_rol_display }}</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-success">{{ usr.get_rol_display }}</span>
+                {% endif %}
+              </td>
+              <td>{{ usr.telefono|default:"—" }}</td>
+              <td>{{ usr.email|default:"—" }}</td>
+              <td>
+                {% if usr.is_active %}
+                  <span class="badge-pill-custom badge-soft-success">Activo</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-crimson">Inactivo</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'usuarios:usuario_update' usr.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                {% if usr != request.user %}
+                  <a href="{% url 'usuarios:usuario_delete' usr.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                    <i class="fas fa-trash text-danger"></i>
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Productos | FrigoGest{% endblock %}
+{% block page_title %}Catálogo de Productos{% endblock %}
+{% block page_subtitle %}Cortes, precios unitarios y control de stock mínimo{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'inventario:producto_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus mr-1"></i> Nuevo Producto
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Precio Unit.</th>
+            <th>Stock Actual</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prod in productos %}
+            <tr>
+              <td class="font-weight-bold">{{ prod.codigo }}</td>
+              <td>
+                <div class="font-weight-bold">{{ prod.nombre }}</div>
+                <small class="text-muted">Unidad: {{ prod.get_unidad_medida_display }}</small>
+              </td>
+              <td>{{ prod.categoria.nombre }}</td>
+              <td class="font-weight-bold">${{ prod.precio_unitario|floatformat:2 }}</td>
+              <td>
+                {% if prod.stock_total <= prod.stock_minimo %}
+                  <span class="badge-pill-custom badge-soft-crimson" title="Stock bajo (mínimo: {{ prod.stock_minimo }})">
+                    {{ prod.stock_total }} (Bajo)
+                  </span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-success">{{ prod.stock_total }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if prod.activo %}
+                  <span class="badge-pill-custom badge-soft-success">Activo</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-crimson">Inactivo</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'inventario:producto_update' prod.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                <a href="{% url 'inventario:producto_delete' prod.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                  <i class="fas fa-trash text-danger"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

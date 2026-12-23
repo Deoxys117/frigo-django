@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel Principal | FrigoGest{% endblock %}
+{% block page_title %}Panel de Control{% endblock %}
+{% block page_subtitle %}Resumen operativo del frigorífico, inventario y ventas en tiempo real{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-xl-3 col-md-6 mb-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Ingresos por Ventas</div>
+        <div class="kpi-value">${{ ingresos_totales|floatformat:2 }}</div>
+        <small class="text-muted">{{ total_ventas }} ventas completadas</small>
+      </div>
+      <div class="kpi-icon success"><i class="fas fa-dollar-sign"></i></div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6 mb-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Productos Activos</div>
+        <div class="kpi-value">{{ total_productos }}</div>
+        <small class="text-muted">Catálogo en frigorífico</small>
+      </div>
+      <div class="kpi-icon ice"><i class="fas fa-drumstick-bite"></i></div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6 mb-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Clientes Registrados</div>
+        <div class="kpi-value">{{ total_clientes }}</div>
+        <small class="text-muted">Minoristas y mayoristas</small>
+      </div>
+      <div class="kpi-icon warning"><i class="fas fa-users"></i></div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6 mb-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Lotes por Caducar</div>
+        <div class="kpi-value">{{ lotes_por_vencer|length }}</div>
+        <small class="text-danger">Próximos 7 días</small>
+      </div>
+      <div class="kpi-icon crimson"><i class="fas fa-exclamation-triangle"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title"><i class="fas fa-chart-bar text-info mr-2"></i>Productos por Categoría</h3>
+      </div>
+      <div class="card-body">
+        <canvas id="categoriasChart" style="height: 260px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-temperature-low text-info mr-2"></i>Estado de Cámaras Frías</h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Cámara</th>
+                <th>Temp. Objetivo</th>
+                <th>Capacidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for camara in camaras_frias %}
+                <tr>
+                  <td class="font-weight-bold">{{ camara.nombre }}</td>
+                  <td>
+                    <span class="badge-pill-custom badge-soft-ice">
+                      <i class="fas fa-snowflake mr-1"></i>{{ camara.temperatura_objetivo }} °C
+                    </span>
+                  </td>
+                  <td>{{ camara.capacidad_kg }} kg</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-4">
+                    Aún no hay cámaras frías registradas.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-clock text-danger mr-2"></i>Alerta de Caducidad de Lotes</h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Lote</th>
+                <th>Producto</th>
+                <th>Stock</th>
+                <th>Vence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lote in lotes_por_vencer %}
+                <tr>
+                  <td class="font-weight-bold">{{ lote.codigo_lote }}</td>
+                  <td>{{ lote.producto.nombre }}</td>
+                  <td>{{ lote.cantidad_actual }}</td>
+                  <td>
+                    <span class="badge-pill-custom badge-soft-crimson">{{ lote.fecha_caducidad|date:"d/m/Y" }}</span>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    <i class="fas fa-check-circle text-success mr-1"></i> No hay lotes próximos a caducar.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-receipt text-success mr-2"></i>Últimas Ventas</h3>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Factura</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for venta in ultimas_ventas %}
+                <tr>
+                  <td class="font-weight-bold">{{ venta.numero_factura }}</td>
+                  <td>{{ venta.cliente.nombre }}</td>
+                  <td class="font-weight-bold">${{ venta.total|floatformat:2 }}</td>
+                  <td>
+                    <span class="badge-pill-custom badge-soft-success">{{ venta.get_estado_display }}</span>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    Todavía no se registran ventas.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_data|json_script:"chart-data" }}
+<script>
+  const labels = JSON.parse(document.getElementById('chart-labels').textContent);
+  const dataValues = JSON.parse(document.getElementById('chart-data').textContent);
+
+  const ctx = document.getElementById('categoriasChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels.length ? labels : ['Res', 'Cerdo', 'Pollo', 'Embutidos'],
+      datasets: [{
+        label: 'Cantidad de productos',
+        data: dataValues.length ? dataValues : [0, 0, 0, 0],
+        backgroundColor: 'rgba(2, 132, 199, 0.85)',
+        borderRadius: 8,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+</script>
+{% endblock %}

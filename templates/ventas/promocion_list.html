@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Promociones | FrigoGest{% endblock %}
+{% block page_title %}Promociones y Descuentos{% endblock %}
+{% block page_subtitle %}Campañas comerciales aplicadas automáticamente al facturar{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'ventas:promocion_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus mr-1"></i> Nueva Promoción
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Promoción</th>
+            <th>Descuento</th>
+            <th>Vigencia</th>
+            <th>Productos</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for promo in promociones %}
+            <tr>
+              <td>
+                <div class="font-weight-bold">{{ promo.nombre }}</div>
+                <small class="text-muted">{{ promo.descripcion|default:""|truncatechars:50 }}</small>
+              </td>
+              <td>
+                <span class="badge-pill-custom badge-soft-ice">{{ promo.porcentaje_descuento }}% OFF</span>
+              </td>
+              <td>{{ promo.fecha_inicio|date:"d/m/Y" }} &rarr; {{ promo.fecha_fin|date:"d/m/Y" }}</td>
+              <td>
+                {% for prod in promo.productos.all %}
+                  <span class="badge badge-light border mr-1">{{ prod.nombre }}</span>
+                {% empty %}
+                  <span class="text-muted">—</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if not promo.activa %}
+                  <span class="badge-pill-custom badge-soft-crimson">Inactiva</span>
+                {% elif promo.fecha_fin < hoy %}
+                  <span class="badge-pill-custom badge-soft-warning">Finalizada</span>
+                {% elif promo.fecha_inicio > hoy %}
+                  <span class="badge-pill-custom badge-soft-ice">Programada</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-success">Vigente</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'ventas:promocion_update' promo.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                <a href="{% url 'ventas:promocion_delete' promo.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                  <i class="fas fa-trash text-danger"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

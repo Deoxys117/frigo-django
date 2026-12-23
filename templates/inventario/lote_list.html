@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Lotes y Caducidad | FrigoGest{% endblock %}
+{% block page_title %}Lotes y Control de Caducidad{% endblock %}
+{% block page_subtitle %}Trazabilidad por lote, cámara fría y stock disponible{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'inventario:lote_create' %}" class="btn btn-primary">
+    <i class="fas fa-plus mr-1"></i> Ingresar Lote
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Código Lote</th>
+            <th>Producto</th>
+            <th>Cámara Fría</th>
+            <th>Proveedor</th>
+            <th>Stock (Act / Ini)</th>
+            <th>Caducidad</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lote in lotes %}
+            <tr>
+              <td class="font-weight-bold">{{ lote.codigo_lote }}</td>
+              <td>{{ lote.producto.nombre }}</td>
+              <td>
+                <span class="badge-pill-custom badge-soft-ice">
+                  {{ lote.camara_fria.nombre }} ({{ lote.camara_fria.temperatura_objetivo }} °C)
+                </span>
+              </td>
+              <td>{{ lote.proveedor.nombre }}</td>
+              <td>
+                <strong>{{ lote.cantidad_actual }}</strong>
+                <span class="text-muted">/ {{ lote.cantidad_inicial }}</span>
+              </td>
+              <td>
+                {% if lote.fecha_caducidad < hoy %}
+                  <span class="badge-pill-custom badge-soft-crimson">
+                    {{ lote.fecha_caducidad|date:"d/m/Y" }} · Vencido
+                  </span>
+                {% elif lote.fecha_caducidad <= limite_caducidad %}
+                  <span class="badge-pill-custom badge-soft-warning">
+                    {{ lote.fecha_caducidad|date:"d/m/Y" }} · Por vencer
+                  </span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-success">
+                    {{ lote.fecha_caducidad|date:"d/m/Y" }}
+                  </span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'inventario:lote_update' lote.pk %}" class="btn btn-sm btn-light border" title="Editar">
+                  <i class="fas fa-edit text-info"></i>
+                </a>
+                <a href="{% url 'inventario:lote_delete' lote.pk %}" class="btn btn-sm btn-light border" title="Eliminar">
+                  <i class="fas fa-trash text-danger"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

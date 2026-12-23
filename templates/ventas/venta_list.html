@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Facturación y Ventas | FrigoGest{% endblock %}
+{% block page_title %}Historial de Facturación{% endblock %}
+{% block page_subtitle %}Control de ventas emitidas, pagos y estados de factura{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'ventas:venta_create' %}" class="btn btn-primary">
+    <i class="fas fa-cash-register mr-1"></i> Nueva Factura
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable">
+        <thead>
+          <tr>
+            <th>Factura</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Método Pago</th>
+            <th>Vendedor</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for venta in ventas %}
+            <tr>
+              <td class="font-weight-bold">{{ venta.numero_factura }}</td>
+              <td>{{ venta.fecha|date:"d/m/Y H:i" }}</td>
+              <td>{{ venta.cliente.nombre }}</td>
+              <td>{{ venta.metodo_pago.nombre }}</td>
+              <td class="text-muted">{{ venta.usuario.get_full_name|default:venta.usuario.username }}</td>
+              <td class="font-weight-bold">${{ venta.total|floatformat:2 }}</td>
+              <td>
+                {% if venta.estado == 'COMPLETADA' %}
+                  <span class="badge-pill-custom badge-soft-success">Completada</span>
+                {% elif venta.estado == 'PENDIENTE' %}
+                  <span class="badge-pill-custom badge-soft-warning">Pendiente</span>
+                {% else %}
+                  <span class="badge-pill-custom badge-soft-crimson">Anulada</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                <a href="{% url 'ventas:venta_detail' venta.pk %}" class="btn btn-sm btn-light border" title="Ver factura">
+                  <i class="fas fa-file-invoice text-info"></i>
+                </a>
+                {% if venta.estado != 'ANULADA' %}
+                  <form method="post" action="{% url 'ventas:venta_anular' venta.pk %}" class="d-inline form-anular">
+                    {% csrf_token %}
+                    <button type="button" class="btn btn-sm btn-light border btn-anular"
+                            data-factura="{{ venta.numero_factura }}" title="Anular y restaurar stock">
+                      <i class="fas fa-ban text-danger"></i>
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.btn-anular').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const form = this.closest('form');
+      const factura = this.dataset.factura;
+      Swal.fire({
+        title: `¿Anular factura ${factura}?`,
+        text: 'El stock descontado volverá automáticamente a sus lotes originales.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#be123c',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Sí, anular',
+        cancelButtonText: 'Cancelar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

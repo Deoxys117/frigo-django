@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar Sesión | FrigoGest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-wrapper {
+      width: 100%;
+      max-width: 920px;
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+    }
+    .login-brand-panel {
+      background: linear-gradient(145deg, #0f172a 0%, #0c4a6e 60%, #0284c7 100%);
+      color: #ffffff;
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      width: fit-content;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.9rem;
+      color: #e0f2fe;
+    }
+    .login-form-panel {
+      padding: 3rem 2.75rem;
+    }
+    .form-control {
+      border-radius: 10px;
+      height: 44px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.92rem;
+    }
+    .form-control:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    .btn-login {
+      height: 44px;
+      border-radius: 10px;
+      background: #0284c7;
+      border: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-login:hover {
+      background: #0369a1;
+    }
+  </style>
+</head>
+<body>
+<div class="login-wrapper">
+  <div class="row no-gutters">
+    <div class="col-md-5 login-brand-panel">
+      <div>
+        <div class="brand-pill mb-4">
+          <i class="fas fa-snowflake"></i> CADENA DE FRÍO
+        </div>
+        <h2 class="font-weight-bold mb-3">FrigoGest</h2>
+        <p style="color: #bae6fd; font-size: 0.92rem;">
+          Plataforma integral para el control de cámaras frías, trazabilidad de lotes y facturación de productos cárnicos.
+        </p>
+      </div>
+
+      <div class="mt-4">
+        <div class="feature-item">
+          <i class="fas fa-check-circle text-info"></i> Control de stock y caducidad por lote
+        </div>
+        <div class="feature-item">
+          <i class="fas fa-check-circle text-info"></i> Monitoreo de cámaras de refrigeración
+        </div>
+        <div class="feature-item mb-0">
+          <i class="fas fa-check-circle text-info"></i> Acceso seguro por roles de negocio
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-7 login-form-panel">
+      <h3 class="font-weight-bold mb-1" style="color: #0f172a;">Bienvenido de nuevo</h3>
+      <p class="text-muted mb-4" style="font-size: 0.9rem;">Ingresa tus credenciales para acceder al panel.</p>
+
+      {% if form.errors %}
+        <div class="alert alert-danger border-0 py-2 px-3 mb-3" style="border-radius: 10px; font-size: 0.88rem;">
+          <i class="fas fa-exclamation-circle mr-1"></i> Usuario o contraseña incorrectos.
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="font-weight-bold text-muted small">USUARIO</label>
+          <input type="text" name="username" class="form-control" placeholder="Ej. admin" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label class="font-weight-bold text-muted small">CONTRASEÑA</label>
+          <div class="input-group">
+            <input type="password" id="passwordInput" name="password" class="form-control" placeholder="••••••••" required>
+            <div class="input-group-append">
+              <button class="btn btn-outline-secondary" type="button" id="togglePassword"
+                      style="border-top-right-radius: 10px; border-bottom-right-radius: 10px; border-color: #cbd5e1;">
+                <i class="far fa-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-login mt-4">
+          Iniciar sesión <i class="fas fa-arrow-right ml-1"></i>
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top">
+        <small class="text-muted">Acceso restringido al personal autorizado del frigorífico.</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('togglePassword').addEventListener('click', function () {
+    const input = document.getElementById('passwordInput');
+    const icon = this.querySelector('i');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+      input.type = 'password';
+      icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+  });
+</script>
+</body>
+</html>
